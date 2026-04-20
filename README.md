@@ -572,7 +572,7 @@ docker stop babyboss-app && docker rm babyboss-app
 # 重新执行上面的 docker run 命令
 ```
 
-> 更多版本号请查看 [Docker Hub](https://hub.docker.com/r/amazing981/babyboss/tags)
+> 更多版本号请查看 [Docker Hub](https://github.com/AmazingYHT/baby-boss/tags)
 
 ---
 
