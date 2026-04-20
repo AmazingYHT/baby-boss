@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.name.babyBoss.dao.PopularCharMapper">
+
+    <select id="selectByGender" resultType="com.name.babyBoss.model.entity.PopularChar">
+        SELECT * FROM popular_char WHERE gender = #{gender} OR gender = '通用'
+        ORDER BY popularity DESC
+    </select>
+
+    <select id="selectTopByPopularity" resultType="com.name.babyBoss.model.entity.PopularChar">
+        SELECT * FROM popular_char ORDER BY popularity DESC LIMIT #{limit}
+    </select>
+
+</mapper>

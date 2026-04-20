@@ -1,0 +1,50 @@
+﻿server:
+  port: 8091
+
+spring:
+  datasource:
+    type: com.alibaba.druid.pool.DruidDataSource
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3306/baby_boss?serverTimezone=Asia/Shanghai&useUnicode=true&characterEncoding=utf-8&zeroDateTimeBehavior=convertToNull&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: 158518
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+    serialization:
+      write-dates-as-timestamps: false
+  # Redis配置
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      password:
+      database: 0
+  config:
+    activate:
+      on-profile: dev
+
+# OpenAI配置
+openai:
+  api-key: ${OPENAI_API_KEY:sk-BsaBT5BfecQYoIsZMEp8ESgnJYw0THXBOAj9uAnV4rvsi6V1}
+  base-url: https://integrate.api.nvidia.com/v1
+  model: google/gemma-3-27b-it
+  timeout: 30000
+
+# 取名配置
+naming:
+  record-expire-months: 3
+  default-count: 50
+  ai-default-count: 5
+  wuxing-default-count: 50
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    auto-mapping-behavior: full
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  mapper-locations: classpath*:mapper/**/*Mapper.xml
+  global-config:
+    db-config:
+      logic-not-delete-value: 1
+      logic-delete-value: 0

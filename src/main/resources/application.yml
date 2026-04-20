@@ -1,0 +1,13 @@
+server:
+  port: 8091
+
+spring:
+  profiles.active: dev
+  mvc:
+    static-path-pattern: /static/**
+  thymeleaf:
+    mode: LEGACYHTHL5
+    servlet :
+      content-type: text/html
+    prefix: classpath:/templates/
+    cache : false

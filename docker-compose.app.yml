@@ -1,0 +1,66 @@
+# ============================================
+# 仅启动应用 + Redis（使用外部已有的 MySQL）
+# 用法: docker compose -f docker-compose.app.yml up -d --build
+# ============================================
+
+version: '3.8'
+
+services:
+  # ==================== Redis ====================
+  redis:
+    image: redis:7-alpine
+    container_name: babyboss-redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes --maxmemory 128mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - babyboss-net
+
+  # ==================== BabyBoss 应用 ====================
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: babyboss-app
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8091}:8091"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      # MySQL（连接外部已有的MySQL）
+      MYSQL_HOST: ${MYSQL_HOST}
+      MYSQL_PORT: ${MYSQL_PORT:-3306}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-baby_boss}
+      MYSQL_USERNAME: ${MYSQL_USERNAME:-root}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      # Redis
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      # OpenAI
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-sk-xxx}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-3.5-turbo}
+      # JVM
+      JAVA_OPTS: ${JAVA_OPTS:--Xms256m -Xmx512m}
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - babyboss-net
+
+volumes:
+  redis-data:
+    driver: local
+
+networks:
+  babyboss-net:
+    driver: bridge

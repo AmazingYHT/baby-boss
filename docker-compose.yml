@@ -1,0 +1,118 @@
+# ============================================
+# BabyBoss Docker Compose
+# 一个文件适配所有场景，通过 profiles 控制
+# ============================================
+#
+# 使用方式：
+#
+#   1. 全新部署（MySQL + Redis + App）:
+#      docker compose up -d --build
+#
+#   2. 已有 MySQL，只启动 Redis + App:
+#      docker compose --profile external-mysql up -d --build
+#
+#   3. 已有 Redis，只启动 MySQL + App:
+#      docker compose --profile external-redis up -d --build
+#
+#   4. 已有 MySQL + Redis，只启动 App:
+#      docker compose --profile external-all up -d --build
+#
+# 配置：复制 .env.example 为 .env 后修改
+# ============================================
+
+services:
+  # ==================== MySQL（可选）====================
+  mysql:
+    image: mysql:8.0
+    container_name: babyboss-mysql
+    restart: unless-stopped
+    profiles: ["full", "external-redis"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:-158518}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-baby_boss}
+      MYSQL_CHARACTER_SET_SERVER: utf8mb4
+      MYSQL_COLLATION_SERVER: utf8mb4_unicode_ci
+      TZ: Asia/Shanghai
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./src/main/resources/db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./src/main/resources/db/init_data.sql:/docker-entrypoint-initdb.d/02-init_data.sql:ro
+      - ./src/main/resources/db/surname_name_extend.sql:/docker-entrypoint-initdb.d/03-surname_name.sql:ro
+      - ./src/main/resources/db/surname_origin_extend.sql:/docker-entrypoint-initdb.d/04-surname_origin.sql:ro
+      - ./src/main/resources/db/upgrade.sql:/docker-entrypoint-initdb.d/05-upgrade.sql:ro
+    command: >
+      --default-authentication-plugin=mysql_native_password
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --max-connections=200
+      --innodb-buffer-pool-size=256M
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_PASSWORD:-158518}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - babyboss-net
+
+  # ==================== Redis（可选）====================
+  redis:
+    image: redis:7-alpine
+    container_name: babyboss-redis
+    restart: unless-stopped
+    profiles: ["full", "external-mysql"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    command: >
+      redis-server
+      --appendonly yes
+      --maxmemory 128mb
+      --maxmemory-policy allkeys-lru
+      --requirepass ${REDIS_PASSWORD:-babyboss2024}
+    healthcheck:
+      test: ["CMD", "sh", "-c", "redis-cli -a '${REDIS_PASSWORD:-babyboss2024}' ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - babyboss-net
+
+  # ==================== BabyBoss 应用（始终启动）====================
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: babyboss-app
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8091}:8091"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      MYSQL_HOST: ${MYSQL_HOST:-mysql}
+      MYSQL_PORT: ${MYSQL_PORT:-3306}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-baby_boss}
+      MYSQL_USERNAME: ${MYSQL_USERNAME:-root}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-158518}
+      REDIS_HOST: ${REDIS_HOST:-redis}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-sk-xxx}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-3.5-turbo}
+      JAVA_OPTS: ${JAVA_OPTS:--Xms256m -Xmx512m}
+    networks:
+      - babyboss-net
+
+volumes:
+  mysql-data:
+    driver: local
+  redis-data:
+    driver: local
+
+networks:
+  babyboss-net:
+    driver: bridge
